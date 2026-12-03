@@ -94,12 +94,79 @@
     }
     #drop-overlay.show { display: flex; }
 
+    #empty-upload-card {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(470px, calc(100vw - 32px));
+      padding: 24px 26px 22px;
+      border-radius: 14px;
+      background: rgba(14, 18, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48);
+      text-align: center;
+      z-index: 15;
+    }
+    #empty-upload-card.hidden { display: none; }
+    .upload-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(108, 201, 138, 0.16);
+      border: 1px solid rgba(108, 201, 138, 0.45);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
+    }
+    #empty-upload-card h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+    #empty-upload-card p {
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    #empty-upload-card p.en {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+    #btn-hero-upload {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 9px;
+      border: 1px solid rgba(108, 201, 138, 0.68);
+      background: rgba(94, 168, 118, 0.28);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+    }
+    #btn-hero-upload:hover {
+      background: rgba(94, 168, 118, 0.42);
+      transform: translateY(-1px);
+    }
+    #empty-upload-card .note {
+      margin-top: 11px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
     #panel {
       position: fixed;
-      top: 12px;
+      top: 56px;
       right: 12px;
       width: 308px;
-      max-height: calc(100vh - 24px);
+      max-height: calc(100vh - 68px);
       overflow-y: auto;
       background: rgba(18, 22, 30, 0.90);
       backdrop-filter: blur(8px);
@@ -108,7 +175,7 @@
       padding: 12px 13px;
       font-size: 12px;
       line-height: 1.45;
-      z-index: 10;
+      z-index: 20;
       user-select: none;
     }
     #panel h1 { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -206,7 +273,21 @@
     <div class="split-badge b2">Surface Fleck<small>表面面片化</small></div>
   </div>
   <div id="rec-hint">纯净模式（按 H 恢复控制面板 · 空格暂停动作）</div>
-  <div id="drop-overlay">松开鼠标导入任意 .glb / .gltf 3D 骨骼模型</div>
+  <div id="drop-overlay">松开鼠标导入任意合规 .glb / .gltf 3D 骨骼模型</div>
+
+  <div id="empty-upload-card">
+    <div class="upload-pill">Surface Fleck Rendering · v0.1.0</div>
+    <h2>上传你自己的 3D 模型即可实时体验</h2>
+    <p>
+      出于版权与合规考虑，本仓库<strong>不内置任何角色模型文件</strong>。<br />
+      点击下方按钮或直接把你自己的合规 <code>.glb</code> / <code>.gltf</code> 模型拖入窗口，即可实时对比「原模型 ｜ 像素化网格 ｜ Surface Fleck」。
+    </p>
+    <p class="en">
+      No 3D character asset is bundled in this repo. Drop or select your own licensed <code>.glb</code> / <code>.gltf</code> model to test live in 3-column comparison.
+    </p>
+    <button id="btn-hero-upload">📂 选择本地 .glb / .gltf 模型（或直接拖拽到页面）</button>
+    <div class="note" id="empty-upload-status">所有转换完全在浏览器本地完成，不会上传你的模型文件。</div>
+  </div>
 
   <div id="panel" class="collapsed">
     <h1>
@@ -214,10 +295,9 @@
       <button id="toggle-panel" title="折叠/展开面板">展开</button>
     </h1>
     <div id="panel-body">
-      <div class="sec-title">1. 测试模型（支持直接拖入任意 .glb）</div>
+      <div class="sec-title">1. 加载你自己的合规模型（支持直接拖拽）</div>
       <div class="btn-row">
-        <button class="mode-btn active" id="btn-demo-model" style="flex:1;text-align:center;font-size:11px">内置程序化骨骼角色</button>
-        <button class="mode-btn" id="btn-upload" style="flex:1;text-align:center;font-size:11px;background:rgba(84,138,196,0.22);border-color:rgba(110,174,240,0.45);color:#dbeafe">📂 导入本地 .glb</button>
+        <button class="mode-btn" id="btn-upload" style="flex:1;text-align:center;font-size:12px;background:rgba(84,138,196,0.22);border-color:rgba(110,174,240,0.45);color:#dbeafe">📂 导入 / 更换本地 .glb / .gltf 模型</button>
       </div>
       <input id="file-glb" type="file" accept=".glb,.gltf" style="display:none" />
 
@@ -257,8 +337,8 @@
         <div class="sec-title">3. Surface Fleck 转换器参数</div>
         <div class="row">
           <label>精细度（全局泊松间距）</label>
-          <input id="ctrl-spacing" type="range" min="5" max="40" step="1" value="10" />
-          <span class="val" id="val-spacing">0.010</span>
+          <input id="ctrl-spacing" type="range" min="5" max="40" step="1" value="8" />
+          <span class="val" id="val-spacing">0.008</span>
         </div>
         <div class="row">
           <label>脸部局部加密倍率</label>
@@ -267,8 +347,8 @@
         </div>
         <div class="row">
           <label>无缝重叠倍率</label>
-          <input id="ctrl-overlap" type="range" min="120" max="200" step="5" value="175" />
-          <span class="val" id="val-overlap">1.75×</span>
+          <input id="ctrl-overlap" type="range" min="120" max="200" step="5" value="165" />
+          <span class="val" id="val-overlap">1.65×</span>
         </div>
         <div class="row">
           <label>同部件法线平滑半径</label>
@@ -316,15 +396,15 @@
 
       <div class="sec">
         <div class="sec-title">4. 分件取色 & 独立原件</div>
-        <div id="part-list">加载中...</div>
+        <div id="part-list">导入模型后自动列出分件</div>
       </div>
 
       <div class="sec">
         <div class="sec-title">5. 动画、运镜与光影</div>
         <div class="row">
           <label>骨骼动画片段</label>
-          <select id="ctrl-clip">
-            <option value="0" selected>加载中...</option>
+          <select id="ctrl-clip" disabled>
+            <option value="-1" selected>请先导入 .glb / .gltf 模型</option>
           </select>
         </div>
         <div class="row">
@@ -369,9 +449,9 @@
   </div>
 
   <div id="hud">
-    <div id="hud-title"><strong>Surface Fleck Rendering v0.1.0</strong></div>
-    <div class="stats" id="hud-stats">面片: -- | 耗时: -- ms | FPS: --</div>
-    <div class="sub">拖入任意 .glb 实时体验 · WASD 移动 · Shift 奔跑 · 拖拽同步转镜 · H 纯净录屏 · 空格暂停 · R 复位</div>
+    <div id="hud-title"><strong>Surface Fleck Rendering v0.1.0</strong>（待导入本地模型）</div>
+    <div class="stats" id="hud-stats">拖入你自己的合规 .glb / .gltf 模型即可实时转换并对比</div>
+    <div class="sub">WASD 移动 · Shift 奔跑 · 拖拽同步转镜 · H 纯净录屏 · 空格暂停 · R 复位</div>
   </div>
 
   <script type="module" src="./src/main.js"></script>

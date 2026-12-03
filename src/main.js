@@ -4,7 +4,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createDepthOnlyMaterial, createAnimeReferenceMaterial } from './shaders.js';
 import { buildEnvironment } from './sceneEnv.js';
 import { convertModelToFleckSystem, getDefaultPartColorMode } from './meshToFlecks.js';
-import { createDemoCharacterAsset } from './demoCharacter.js';
 
 const wrap = document.getElementById('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -134,7 +133,7 @@ const sharedUniforms = {
   uShadowMatrix: { value: new THREE.Matrix4() },
   uShadowTexelSize: { value: new THREE.Vector2(1 / SHADOW_SIZE, 1 / SHADOW_SIZE) },
   uPlasticMode: { value: 0.0 },
-  uOverlapRatio: { value: 1.75 },
+  uOverlapRatio: { value: 1.65 },
   uDepthCone: { value: 0.0 },
   uSoftLightBand: { value: 1.0 },
   uBackCull: { value: 0.0 },
@@ -152,18 +151,16 @@ shadowEnvScene.add(env.shadowPropsGroup);
 shadowEnvScene.add(env.shadowTreeGroup);
 
 const gltfLoader = new GLTFLoader();
-const demoAsset = createDemoCharacterAsset(sharedUniforms);
 let customGlb = null;
 
 const state = {
-  modelKey: 'demo',
   viewMode: 'split3',
   pixelGridSize: 5,
   showGridLines: false,
   showSplitLabels: true,
-  spacing: 0.010,
+  spacing: 0.008,
   faceDensityMult: 1.5,
-  overlapRatio: 1.75,
+  overlapRatio: 1.65,
   smoothRadiusMult: 2.4,
   fleckShape: 0,
   showOutline: false,
@@ -287,6 +284,12 @@ const hudTitle = document.getElementById('hud-title');
 const hudStats = document.getElementById('hud-stats');
 const partListEl = document.getElementById('part-list');
 const clipSelectEl = document.getElementById('ctrl-clip');
+const emptyUploadCard = document.getElementById('empty-upload-card');
+const emptyUploadStatus = document.getElementById('empty-upload-status');
+
+function updateEmptyCardVisibility() {
+  if (emptyUploadCard) emptyUploadCard.classList.toggle('hidden', Boolean(customGlb));
+}
 
 function clearActiveScenes() {
   while (subjectCharGroup.children.length) subjectCharGroup.remove(subjectCharGroup.children[0]);
@@ -298,8 +301,7 @@ function clearActiveScenes() {
 }
 
 function getActiveAsset() {
-  if (state.modelKey === 'glb' && customGlb) return customGlb;
-  return demoAsset;
+  return customGlb;
 }
 
 function populateClipSelector(asset) {
@@ -540,21 +542,31 @@ function rebuildFleckConversion(resetAutoExcludes = false) {
 }
 
 function loadGlbFile(file) {
+  if (!file) return;
+  const lower = (file.name || '').toLowerCase();
+  if (!lower.endsWith('.glb') && !lower.endsWith('.gltf')) {
+    if (emptyUploadStatus) emptyUploadStatus.textContent = `不支持的文件格式：${file.name}（请使用 .glb 或 .gltf 模型）`;
+    hudTitle.innerHTML = `<strong>仅支持 .glb / .gltf 格式模型</strong>`;
+    return;
+  }
+  if (emptyUploadStatus) emptyUploadStatus.textContent = `正在加载并转换 ${file.name} ...`;
+  hudTitle.innerHTML = `<strong>正在转换 ${file.name} ...</strong>`;
   const url = URL.createObjectURL(file);
   gltfLoader.load(
     url,
     (gltf) => {
       URL.revokeObjectURL(url);
-      customGlb = buildNormalizedGlbAsset(gltf, `Imported GLB: ${file.name}`);
-      state.modelKey = 'glb';
-      document.getElementById('btn-demo-model').classList.remove('active');
+      customGlb = buildNormalizedGlbAsset(gltf, `已加载模型：${file.name}`);
+      updateEmptyCardVisibility();
       rebuildFleckConversion(true);
     },
     undefined,
     (err) => {
       URL.revokeObjectURL(url);
       console.error('GLB load failed:', err);
-      hudTitle.innerHTML = `<strong>GLB load failed: ${err.message || err}</strong>`;
+      const msg = err && err.message ? err.message : String(err);
+      if (emptyUploadStatus) emptyUploadStatus.textContent = `模型加载失败：${msg}`;
+      hudTitle.innerHTML = `<strong>GLB 加载失败: ${msg}</strong>`;
     }
   );
 }
@@ -570,15 +582,16 @@ window.addEventListener('drop', (e) => {
 });
 
 const fileInput = document.getElementById('file-glb');
-document.getElementById('btn-upload').addEventListener('click', (e) => { fileInput.click(); e.target.blur(); });
+const openFilePicker = (e) => {
+  fileInput.value = '';
+  fileInput.click();
+  if (e && e.target && e.target.blur) e.target.blur();
+};
+document.getElementById('btn-upload').addEventListener('click', openFilePicker);
+const heroUploadBtn = document.getElementById('btn-hero-upload');
+if (heroUploadBtn) heroUploadBtn.addEventListener('click', openFilePicker);
 fileInput.addEventListener('change', (e) => {
   if (e.target.files && e.target.files[0]) loadGlbFile(e.target.files[0]);
-});
-document.getElementById('btn-demo-model').addEventListener('click', (e) => {
-  state.modelKey = 'demo';
-  e.target.classList.add('active');
-  rebuildFleckConversion(true);
-  e.target.blur();
 });
 
 document.getElementById('toggle-panel').addEventListener('click', (e) => {
@@ -763,7 +776,7 @@ function renderShadowMap() {
   }
 }
 
-rebuildFleckConversion(true);
+updateEmptyCardVisibility();
 updateSplitOverlayVisibility();
 
 const clock = new THREE.Clock();
@@ -828,7 +841,9 @@ function animate() {
     const modeTag = state.viewMode === 'split3' ? `三栏对比(网格${state.pixelGridSize}px)`
       : (state.viewMode === 'pixelgrid' ? `像素网格(${state.pixelGridSize}px)`
         : (state.viewMode === 'raw' ? '原模型' : 'Surface Fleck'));
-    hudStats.textContent = `${modeTag} | 面片: ${count} | 耗时: ${ms}ms | FPS: ${currentFps}${state.paused ? ' [已暂停]' : ''}`;
+    hudStats.textContent = activeConverter
+      ? `${modeTag} | 面片: ${count} | 耗时: ${ms}ms | FPS: ${currentFps}${state.paused ? ' [已暂停]' : ''}`
+      : `${modeTag} | 待导入本地 .glb / .gltf 模型 | FPS: ${currentFps}`;
   }
 
   let moveF = 0;
@@ -950,7 +965,7 @@ function animate() {
   const H = window.innerHeight;
   renderer.setRenderTarget(null);
 
-  if (state.viewMode === 'split3' && activeRoot && activeConverter) {
+  if (state.viewMode === 'split3') {
     const w0 = Math.floor(W / 3);
     const w1 = Math.floor(W / 3);
     const w2 = W - w0 - w1;
@@ -965,17 +980,19 @@ function animate() {
     splitCam.updateMatrixWorld(true);
 
     // Column 1 (Left): Original 3D
-    setAllMeshesVisible(activeRoot, true);
-    activeConverter.fleckGroup.visible = false;
+    if (activeRoot) setAllMeshesVisible(activeRoot, true);
+    if (activeConverter) activeConverter.fleckGroup.visible = false;
     renderer.setViewport(0, 0, w0, H);
     renderer.setScissor(0, 0, w0, H);
     renderer.setScissorTest(true);
     renderer.setClearColor(skyColor, 1);
     renderer.clear();
     renderer.render(envScene, splitCam);
-    renderer.autoClear = false;
-    renderer.render(subjectScene, splitCam);
-    renderer.autoClear = true;
+    if (activeRoot) {
+      renderer.autoClear = false;
+      renderer.render(subjectScene, splitCam);
+      renderer.autoClear = true;
+    }
 
     // Column 2 (Center): Screen-Space Pixel Grid
     splitCam.aspect = Math.max(0.1, w1 / Math.max(1, H));
@@ -985,10 +1002,12 @@ function animate() {
     // Column 3 (Right): Surface Fleck Rendering
     splitCam.aspect = Math.max(0.1, w2 / Math.max(1, H));
     splitCam.updateProjectionMatrix();
-    activeRoot.traverse((o) => {
-      if (o.isMesh) o.visible = excludedNames.has(o.name);
-    });
-    activeConverter.fleckGroup.visible = true;
+    if (activeRoot) {
+      activeRoot.traverse((o) => {
+        if (o.isMesh) o.visible = excludedNames.has(o.name);
+      });
+    }
+    if (activeConverter) activeConverter.fleckGroup.visible = true;
     renderer.setRenderTarget(null);
     renderer.setViewport(w0 + w1, 0, w2, H);
     renderer.setScissor(w0 + w1, 0, w2, H);
@@ -996,10 +1015,12 @@ function animate() {
     renderer.setClearColor(skyColor, 1);
     renderer.clear();
     renderer.render(envScene, splitCam);
-    renderer.autoClear = false;
-    renderer.render(fleckScene, splitCam);
-    renderer.render(subjectScene, splitCam);
-    renderer.autoClear = true;
+    if (activeRoot && activeConverter) {
+      renderer.autoClear = false;
+      renderer.render(fleckScene, splitCam);
+      renderer.render(subjectScene, splitCam);
+      renderer.autoClear = true;
+    }
 
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, W, H);
