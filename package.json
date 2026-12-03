@@ -1,0 +1,15 @@
+{
+  "name": "surface-fleck-rendering",
+  "version": "0.1.0",
+  "description": "Experimental 3D-to-pixel rendering prototype (Surface Fleck Rendering): making pixels belong to the 3D surface instead of a 2D screen grid.",
+  "type": "module",
+  "license": "MIT",
+  "author": "ycz15262746",
+  "scripts": {
+    "start": "node server.mjs",
+    "bake": "node converter/bake_flecks_glb.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}

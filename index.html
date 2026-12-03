@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surface Fleck Rendering — 3D Pixelization Comparison Lab (v0.1.0)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #141820; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; color: #e8ecf2; }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    #split-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      display: none;
+    }
+    #split-overlay.active { display: block; }
+    .split-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.38);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
+      transform: translateX(-1px);
+    }
+    .split-divider.d1 { left: 33.3333%; }
+    .split-divider.d2 { left: 66.6667%; }
+    .split-badge {
+      position: absolute;
+      top: 16px;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(12, 16, 24, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+    }
+    .split-badge small {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 400;
+      color: #94a3b8;
+    }
+    .split-badge.b0 { left: 16.6667%; }
+    .split-badge.b1 { left: 50.0000%; border-color: rgba(251, 146, 60, 0.55); }
+    .split-badge.b2 { left: 83.3333%; border-color: rgba(108, 201, 138, 0.65); }
+    .split-badge.b1 small { color: #fdba74; }
+    .split-badge.b2 small { color: #86efac; }
+
+    body.ui-hidden #panel,
+    body.ui-hidden #hud {
+      display: none !important;
+    }
+    #rec-hint {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(12, 16, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      font-size: 11px;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+    #rec-hint.flash { opacity: 1; }
+
+    #drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 32, 26, 0.78);
+      border: 3px dashed #6cc98a;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      z-index: 50;
+      pointer-events: none;
+    }
+    #drop-overlay.show { display: flex; }
+
+    #panel {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 308px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      background: rgba(18, 22, 30, 0.90);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px 13px;
+      font-size: 12px;
+      line-height: 1.45;
+      z-index: 10;
+      user-select: none;
+    }
+    #panel h1 { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    #toggle-panel { background: rgba(255,255,255,0.12); border: none; color: #e2e8f0; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+    #panel.collapsed #panel-body { display: none; }
+    #panel.collapsed { width: auto; padding: 8px 11px; }
+    #panel.collapsed h1 { margin-bottom: 0; }
+
+    .sec { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; margin-top: 8px; }
+    .sec-title { font-size: 11px; color: #94a3b8; margin-bottom: 6px; letter-spacing: 0.3px; }
+    .btn-row { display: flex; gap: 5px; }
+    .mode-btn, .upload-btn {
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(255,255,255,0.04);
+      color: #d6dde8;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .mode-btn:hover, .upload-btn:hover { background: rgba(255,255,255,0.10); }
+    .mode-btn.active { background: rgba(94, 168, 118, 0.25); border-color: #6cc98a; color: #fff; font-weight: 600; }
+    .upload-btn { text-align: center; background: rgba(84, 138, 196, 0.22); border-color: rgba(110, 174, 240, 0.45); color: #dbeafe; width: 100%; margin-top: 5px; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .row label { color: #cbd5e1; flex: 1; }
+    .row select, .row input[type="range"] { width: 122px; }
+    .row select {
+      background: #1f2633;
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 11px;
+    }
+    .row input[type="checkbox"] { accent-color: #6cc98a; cursor: pointer; }
+    .val { font-variant-numeric: tabular-nums; color: #8ad6a3; min-width: 44px; text-align: right; font-size: 11px; }
+
+    #part-list {
+      max-height: 115px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11px;
+    }
+    .part-item { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 2px 0; color: #cbd5e1; }
+    .part-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px; }
+    .part-item select {
+      background: #1f2633;
+      color: #cfe0ff;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 10px;
+    }
+
+    #hud {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      max-width: 560px;
+      background: rgba(16, 20, 28, 0.85);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #cbd5e1;
+      z-index: 10;
+      pointer-events: none;
+    }
+    #hud strong { color: #fff; }
+    #hud .stats { font-size: 11px; color: #8ad6a3; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    #hud .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="split-overlay" class="active">
+    <div class="split-divider d1"></div>
+    <div class="split-divider d2"></div>
+    <div class="split-badge b0">原模型<small>Original 3D</small></div>
+    <div class="split-badge b1">像素化网格<small id="badge-grid-meta">Screen Grid · 5px</small></div>
+    <div class="split-badge b2">Surface Fleck<small>表面面片化</small></div>
+  </div>
+  <div id="rec-hint">纯净模式（按 H 恢复控制面板 · 空格暂停动作）</div>
+  <div id="drop-overlay">松开鼠标导入任意 .glb / .gltf 3D 骨骼模型</div>
+
+  <div id="panel" class="collapsed">
+    <h1>
+      <span>Surface Fleck 设置</span>
+      <button id="toggle-panel" title="折叠/展开面板">展开</button>
+    </h1>
+    <div id="panel-body">
+      <div class="sec-title">1. 测试模型（支持直接拖入任意 .glb）</div>
+      <div class="btn-row">
+        <button class="mode-btn active" id="btn-demo-model" style="flex:1;text-align:center;font-size:11px">内置程序化骨骼角色</button>
+        <button class="mode-btn" id="btn-upload" style="flex:1;text-align:center;font-size:11px;background:rgba(84,138,196,0.22);border-color:rgba(110,174,240,0.45);color:#dbeafe">📂 导入本地 .glb</button>
+      </div>
+      <input id="file-glb" type="file" accept=".glb,.gltf" style="display:none" />
+
+      <div class="sec">
+        <div class="sec-title">2. 展示布局与对比模式</div>
+        <div class="btn-row" id="view-buttons" style="flex-wrap:wrap">
+          <button class="mode-btn active" style="flex:1 1 100%;text-align:center" data-view="split3">🎬 竖直三栏：原模型 | 像素网格 | Surface Fleck</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-view="raw">仅原模型</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-view="pixelgrid">仅像素网格</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-view="flecks">仅面片化</button>
+        </div>
+        <div class="row" style="margin-top:7px">
+          <label>屏幕像素网格粗细</label>
+          <input id="ctrl-gridpx" type="range" min="2" max="12" step="1" value="5" />
+          <span class="val" id="val-gridpx">5 px</span>
+        </div>
+        <div class="row">
+          <label>中栏叠加像素网格线</label>
+          <input id="ctrl-gridlines" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>显示三栏标题与分割线</label>
+          <input id="ctrl-splitlabels" type="checkbox" checked />
+        </div>
+        <div class="btn-row" style="margin-top:5px;flex-wrap:wrap" id="cam-buttons">
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-cam="full">🧍 正面全身</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-cam="bodice">🎯 上身特写</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-cam="face">👁️ 脸部特写</button>
+          <button class="mode-btn" style="flex:1;text-align:center;font-size:11px" data-cam="side">🌗 侧影</button>
+        </div>
+        <button class="mode-btn" id="btn-clean-rec" style="width:100%;text-align:center;margin-top:5px;background:rgba(244,63,94,0.16);border-color:rgba(244,63,94,0.45);color:#fecdd3">
+          🎥 进入纯净录屏模式（按 H 切回）
+        </button>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">3. Surface Fleck 转换器参数</div>
+        <div class="row">
+          <label>精细度（全局泊松间距）</label>
+          <input id="ctrl-spacing" type="range" min="5" max="40" step="1" value="10" />
+          <span class="val" id="val-spacing">0.010</span>
+        </div>
+        <div class="row">
+          <label>脸部局部加密倍率</label>
+          <input id="ctrl-facedensity" type="range" min="10" max="25" step="5" value="15" />
+          <span class="val" id="val-facedensity">1.5× (脸细)</span>
+        </div>
+        <div class="row">
+          <label>无缝重叠倍率</label>
+          <input id="ctrl-overlap" type="range" min="120" max="200" step="5" value="175" />
+          <span class="val" id="val-overlap">1.75×</span>
+        </div>
+        <div class="row">
+          <label>同部件法线平滑半径</label>
+          <input id="ctrl-smooth" type="range" min="0" max="40" step="2" value="24" />
+          <span class="val" id="val-smooth">2.4×</span>
+        </div>
+        <div class="row">
+          <label>取色模式（UV覆盖区）</label>
+          <select id="ctrl-colorpreset">
+            <option value="recommended" selected>推荐分件(衣去暗·发均值·脸单点)</option>
+            <option value="point">全部单点取色</option>
+            <option value="mean">全部 UV 区域线性均值</option>
+            <option value="trimmed">全部去暗尾均值</option>
+            <option value="median">全部亮度中位数</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>预处理剔除同骨内壁面</label>
+          <input id="ctrl-skipinner" type="checkbox" checked />
+        </div>
+        <div class="row">
+          <label>面片边缘形态</label>
+          <select id="ctrl-shape">
+            <option value="0" selected>锐利正方像素片</option>
+            <option value="1">微切角柔和像素片</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>同心暗色轮廓 (Sel-Out)</label>
+          <input id="ctrl-outline" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>切比雪夫深度锥</label>
+          <input id="ctrl-cone" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>柔和色带过渡</label>
+          <input id="ctrl-soft" type="checkbox" checked />
+        </div>
+        <div class="row">
+          <label>GPU 背面剔除</label>
+          <input id="ctrl-cull" type="checkbox" />
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">4. 分件取色 & 独立原件</div>
+        <div id="part-list">加载中...</div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">5. 动画、运镜与光影</div>
+        <div class="row">
+          <label>骨骼动画片段</label>
+          <select id="ctrl-clip">
+            <option value="0" selected>加载中...</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>动作帧率</label>
+          <select id="ctrl-animfps">
+            <option value="60" selected>60fps 流畅实机</option>
+            <option value="12">12fps 像素抽帧</option>
+            <option value="0">静止定格</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>对照：塑料 PBR 光照</label>
+          <input id="ctrl-plastic" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>太阳光水平角度</label>
+          <input id="ctrl-sun" type="range" min="0" max="360" step="1" value="38" />
+          <span class="val" id="val-sun">38°</span>
+        </div>
+        <div class="row">
+          <label>自动慢速 360° 绕镜头</label>
+          <input id="ctrl-orbit" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>自动慢速横向平移（测跳变）</label>
+          <input id="ctrl-pan" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>自动旋转太阳光照</label>
+          <input id="ctrl-autosun" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>角色来回自动走动</label>
+          <input id="ctrl-walk" type="checkbox" />
+        </div>
+        <div class="row">
+          <label>显示环境参照（树/草/石柱）</label>
+          <input id="ctrl-env" type="checkbox" checked />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="hud-title"><strong>Surface Fleck Rendering v0.1.0</strong></div>
+    <div class="stats" id="hud-stats">面片: -- | 耗时: -- ms | FPS: --</div>
+    <div class="sub">拖入任意 .glb 实时体验 · WASD 移动 · Shift 奔跑 · 拖拽同步转镜 · H 纯净录屏 · 空格暂停 · R 复位</div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
