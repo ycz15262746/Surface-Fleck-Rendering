@@ -2,13 +2,15 @@
 
 **Make pixels belong to the 3D surface itself, not a flat 2D screen grid.**
 
-[中文 README](./README.md) · [Technical Principles (English)](./docs/PRINCIPLES_EN.md) · [技术原理详解（中文）](./docs/PRINCIPLES_ZH.md) · [Contributing & Continuation Guide](./CONTRIBUTING.md) · [MIT License](./LICENSE)
+[🎬 Full Demo & Breakdown Video (YouTube)](https://www.youtube.com/watch?v=-kddbUOCXjQ) · [中文 README](./README.md) · [Technical Principles (English)](./docs/PRINCIPLES_EN.md) · [技术原理详解（中文）](./docs/PRINCIPLES_ZH.md) · [Contributing & Continuation Guide](./CONTRIBUTING.md) · [MIT License](./LICENSE)
 
 ---
 
-![Surface Fleck 3-Column Comparison](./docs/preview.jpg)
+[![Surface Fleck 3-Column Comparison](./docs/preview.jpg)](https://www.youtube.com/watch?v=-kddbUOCXjQ)
 
 > Left: **Original 3D Model** | Center: **Traditional Screen-Space Pixel Grid (5px)** | Right: **Surface Fleck Rendering**
+>
+> 🎬 **Full Demo & Technical Breakdown Video**: [Watch on YouTube (`3D Pixel Art: Surface Fleck`)](https://www.youtube.com/watch?v=-kddbUOCXjQ)
 >
 > **Asset Notice (Bring Your Own Model)**: For copyright compliance, **no 3D character model is bundled in this repository** (the screenshot above is for visual illustration only and the depicted model is not distributed here). Simply **select or drag & drop your own licensed `.glb` / `.gltf` model** into the local web tool to try the live 3-column comparison immediately. Feel free to dive into the source code and technical docs to study and improve the core technique!
 

@@ -2,13 +2,15 @@
 
 **让像素属于三维物体本身，而不是二维屏幕网格。**
 
-[English README](./README_EN.md) · [技术原理详解（中文）](./docs/PRINCIPLES_ZH.md) · [Technical Principles (English)](./docs/PRINCIPLES_EN.md) · [参与贡献与接力指南](./CONTRIBUTING.md) · [MIT License](./LICENSE)
+[🎬 演示与原理解析视频 (YouTube)](https://www.youtube.com/watch?v=-kddbUOCXjQ) · [English README](./README_EN.md) · [技术原理详解（中文）](./docs/PRINCIPLES_ZH.md) · [Technical Principles (English)](./docs/PRINCIPLES_EN.md) · [参与贡献与接力指南](./CONTRIBUTING.md) · [MIT License](./LICENSE)
 
 ---
 
-![Surface Fleck 3-Column Comparison](./docs/preview.jpg)
+[![Surface Fleck 3-Column Comparison](./docs/preview.jpg)](https://www.youtube.com/watch?v=-kddbUOCXjQ)
 
 > 左：**原 3D 模型** ｜ 中：**传统屏幕空间像素网格（5px）** ｜ 右：**Surface Fleck 表面面片化**
+>
+> 🎬 **完整演示与原理解析视频**：[在 YouTube 观看完整长视频 (`3D Pixel Art: Surface Fleck`)](https://www.youtube.com/watch?v=-kddbUOCXjQ)
 >
 > **模型声明与体验方式**：出于版权与合规考虑，**本仓库不提供、不内置任何角色模型文件**（上图仅为测试效果示意，图中模型不随仓库分发）。运行本地网页工具后，只需**上传或拖入你自己的合规 `.glb` / `.gltf` 模型**，即可立即实时体验三栏对照与参数调试；感兴趣的朋友也欢迎直接阅读源码与原理文档，深入研究并改进其中的核心技术。
 
